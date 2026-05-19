@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Extractor — Enterprise</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --blue-900: #0a1628;
+            --blue-800: #0d2044;
+            --blue-700: #0e3a6e;
+            --blue-600: #0f52a8;
+            --blue-500: #1a6fd4;
+            --blue-400: #4d9de0;
+            --blue-300: #93c5fd;
+            --blue-100: #dbeafe;
+            --blue-50:  #eff6ff;
+            --white:    #ffffff;
+            --gray-50:  #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-400: #94a3b8;
+            --gray-600: #475569;
+            --gray-800: #1e293b;
+            --success:  #059669;
+            --success-light: #d1fae5;
+            --warn:     #d97706;
+            --warn-light: #fef3c7;
+            --red:      #dc2626;
+            --shadow-sm: 0 1px 3px rgba(10,22,40,0.08), 0 1px 2px rgba(10,22,40,0.05);
+            --shadow-md: 0 4px 16px rgba(10,22,40,0.10), 0 2px 6px rgba(10,22,40,0.06);
+            --shadow-lg: 0 12px 40px rgba(10,22,40,0.14), 0 4px 12px rgba(10,22,40,0.08);
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--gray-50);
+            background-image:
+                radial-gradient(circle at 0% 0%, rgba(26,111,212,0.06) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(26,111,212,0.04) 0%, transparent 50%);
+            min-height: 100vh;
+            color: var(--gray-800);
+        }
+
+        /* ── TOP NAV ── */
+        .topnav {
+            background: var(--blue-900);
+            padding: 0 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+            box-shadow: 0 2px 20px rgba(10,22,40,0.25);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .topnav-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+        .topnav-icon {
+            width: 30px; height: 30px;
+            background: var(--blue-500);
+            border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px;
+        }
+        .topnav-name {
+            color: var(--white);
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+        .topnav-name span { color: var(--blue-300); }
+        .topnav-tally {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .tally-label {
+            color: var(--gray-400);
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .tally-amount {
+            color: var(--white);
+            font-family: 'DM Mono', monospace;
+            font-size: 20px;
+            font-weight: 500;
+            letter-spacing: -0.02em;
+        }
+        .tally-amount .currency { color: var(--blue-300); font-size: 14px; }
+        .btn-reset {
+            background: rgba(255,255,255,0.07);
+            color: var(--gray-400);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.15s;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .btn-reset:hover { background: rgba(220,38,38,0.2); color: #fca5a5; border-color: rgba(220,38,38,0.4); }
+
+        /* ── PAGE WRAPPER ── */
+        .page {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 40px 24px 80px;
+        }
+
+        /* ── PAGE HEADER ── */
+        .page-header {
+            margin-bottom: 32px;
+            animation: fadeUp 0.4s ease both;
+        }
+        .page-header h1 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--blue-900);
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+        .page-header p {
+            margin-top: 6px;
+            color: var(--gray-600);
+            font-size: 14px;
+            font-weight: 400;
+        }
+
+        /* ── TALLY CARD ── */
+        .tally-card {
+            background: var(--blue-900);
+            border-radius: 12px;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-md);
+            animation: fadeUp 0.4s 0.03s ease both;
+        }
+        .tally-card-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--blue-300);
+            margin-bottom: 4px;
+        }
+        .tally-card-amount {
+            font-family: 'DM Mono', monospace;
+            font-size: 32px;
+            font-weight: 500;
+            color: var(--white);
+            letter-spacing: -0.02em;
+            line-height: 1;
+        }
+        .tally-currency {
+            font-size: 18px;
+            color: var(--blue-300);
+            margin-right: 2px;
+        }
+        .btn-reset-main {
+            background: rgba(255,255,255,0.07);
+            color: var(--gray-400);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.15s;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .btn-reset-main:hover { background: rgba(220,38,38,0.2); color: #fca5a5; border-color: rgba(220,38,38,0.4); }
+
+        /* ── UPLOAD CARD ── */
+        .upload-card {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: 12px;
+            padding: 28px;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 28px;
+            animation: fadeUp 0.4s 0.05s ease both;
+        }
+        .upload-card-inner {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+        }
+        .upload-zone {
+            flex: 1;
+            border: 2px dashed var(--blue-300);
+            border-radius: 8px;
+            background: var(--blue-50);
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .upload-zone:hover { border-color: var(--blue-500); background: #e0edfb; }
+        .upload-zone.dragover { border-color: var(--blue-600); background: #cce0f7; }
+        .upload-zone input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+        .upload-icon { font-size: 26px; margin-bottom: 6px; line-height: 1; }
+        .upload-text { font-size: 13px; color: var(--blue-600); font-weight: 500; }
+        .upload-subtext { font-size: 11px; color: var(--gray-400); margin-top: 3px; }
+        #fileNameDisplay {
+            font-size: 12px;
+            color: var(--blue-700);
+            font-family: 'DM Mono', monospace;
+            margin-top: 6px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .scan-btn {
+            flex-shrink: 0;
+            background: var(--blue-600);
+            color: var(--white);
+            border: none;
+            padding: 14px 26px;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+            box-shadow: 0 4px 14px rgba(15,82,168,0.35);
+            align-self: center;
+        }
+        .scan-btn:hover:not(:disabled) {
+            background: var(--blue-700);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(15,82,168,0.45);
+        }
+        .scan-btn:active:not(:disabled) { transform: translateY(0); }
+        .scan-btn:disabled { background: var(--blue-300); cursor: not-allowed; box-shadow: none; transform: none; }
+
+        /* ── PROCESSING STATE ── */
+        .loader-bar {
+            display: none;
+            margin-top: 16px;
+        }
+        .loader-bar.active { display: block; }
+        .loader-track {
+            height: 3px;
+            background: var(--blue-100);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .loader-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--blue-500), var(--blue-300), var(--blue-500));
+            background-size: 200% 100%;
+            animation: shimmer 1.4s infinite;
+            border-radius: 2px;
+            width: 60%;
+        }
+        .loader-text {
+            font-size: 12px;
+            color: var(--blue-600);
+            font-weight: 500;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .loader-dot {
+            width: 6px; height: 6px;
+            background: var(--blue-500);
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+        }
+
+        /* ── RESULTS ── */
+        #results { display: none; animation: fadeUp 0.35s ease both; }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--gray-400);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--gray-200);
+        }
+
+        /* Info Grid */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .info-cell {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: 8px;
+            padding: 14px 16px;
+            box-shadow: var(--shadow-sm);
+            transition: box-shadow 0.15s;
+        }
+        .info-cell:hover { box-shadow: var(--shadow-md); }
+        .info-cell-label {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--gray-400);
+            margin-bottom: 5px;
+        }
+        .info-cell-value {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--gray-800);
+        }
+        .info-cell-value[data-type="mono"] {
+            font-family: 'DM Mono', monospace;
+            font-size: 13px;
+            color: var(--blue-700);
+        }
+
+        /* Line Items Table */
+        .table-card {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 20px;
+        }
+        .table-card table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .table-card thead {
+            background: var(--blue-900);
+        }
+        .table-card thead th {
+            color: var(--blue-300);
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 13px 16px;
+            text-align: left;
+        }
+        .table-card thead th:last-child { text-align: right; }
+        .table-card tbody tr {
+            border-bottom: 1px solid var(--gray-100);
+            transition: background 0.1s;
+        }
+        .table-card tbody tr:last-child { border-bottom: none; }
+        .table-card tbody tr:hover { background: var(--blue-50); }
+        .table-card tbody td {
+            padding: 13px 16px;
+            font-size: 14px;
+            color: var(--gray-800);
+        }
+        .table-card tbody td:last-child {
+            text-align: right;
+            font-family: 'DM Mono', monospace;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--blue-700);
+        }
+        .table-card tbody td:nth-child(2),
+        .table-card tbody td:nth-child(3) {
+            font-family: 'DM Mono', monospace;
+            font-size: 13px;
+            color: var(--gray-600);
+        }
+
+        /* Totals Panel */
+        .totals-panel {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 24px;
+        }
+        .totals-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--gray-100);
+        }
+        .totals-row:last-child { border-bottom: none; }
+        .totals-row.total-highlight {
+            background: var(--blue-900);
+            padding: 16px 20px;
+        }
+        .totals-key {
+            font-size: 13px;
+            color: var(--gray-600);
+            font-weight: 500;
+        }
+        .totals-key.bold { font-weight: 600; color: var(--gray-800); }
+        .totals-val {
+            font-family: 'DM Mono', monospace;
+            font-size: 14px;
+            color: var(--gray-800);
+            font-weight: 500;
+        }
+        .totals-row.total-highlight .totals-key {
+            color: var(--blue-200, #bfdbfe);
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .totals-row.total-highlight .totals-val {
+            color: var(--white);
+            font-size: 20px;
+            font-weight: 500;
+        }
+
+        /* Action Buttons */
+        .action-row {
+            display: flex;
+            gap: 12px;
+        }
+        .btn-edit {
+            background: var(--white);
+            color: var(--warn);
+            border: 2px solid var(--warn-light);
+            border-radius: 8px;
+            padding: 13px 22px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+        }
+        .btn-edit:hover { background: var(--warn-light); border-color: var(--warn); }
+        .btn-edit.active-edit { background: var(--warn-light); border-color: var(--warn); }
+
+        .btn-push {
+            flex: 1;
+            background: var(--success);
+            color: var(--white);
+            border: none;
+            border-radius: 8px;
+            padding: 13px 22px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            box-shadow: 0 4px 14px rgba(5,150,105,0.3);
+        }
+        .btn-push:hover:not(:disabled) {
+            background: #047857;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(5,150,105,0.4);
+        }
+        .btn-push:disabled { background: var(--gray-200); color: var(--gray-400); cursor: not-allowed; box-shadow: none; transform: none; }
+        .btn-push.pushed { background: var(--gray-200); color: var(--success); cursor: default; box-shadow: none; }
+
+        /* EDIT MODE */
+        .editable-cell {
+            background: #fffbeb !important;
+            border-radius: 3px;
+            outline: none;
+            border-bottom: 2px solid var(--warn) !important;
+            padding: 2px 4px;
+            min-width: 20px;
+            display: inline-block;
+            transition: background 0.15s;
+        }
+        .editable-cell:focus { background: #fef9c3 !important; }
+
+        .info-cell-value[contenteditable="true"] {
+            background: #fffbeb;
+            border-bottom: 2px solid var(--warn);
+            border-radius: 3px;
+            padding: 2px 4px;
+            outline: none;
+        }
+        td[contenteditable="true"] {
+            background: #fffbeb;
+            outline: 2px dashed var(--warn);
+            outline-offset: -2px;
+            border-radius: 3px;
+        }
+
+        /* ── TOAST ── */
+        .toast {
+            position: fixed;
+            bottom: 28px;
+            right: 28px;
+            background: var(--blue-900);
+            color: var(--white);
+            padding: 14px 22px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 999;
+            border-left: 4px solid var(--blue-400);
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { border-left-color: var(--success); }
+        .toast.success .toast-icon { color: #6ee7b7; }
+        .toast-icon { font-size: 16px; }
+
+        /* ── ANIMATIONS ── */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes shimmer {
+            0%   { background-position: 200% center; }
+            100% { background-position: -200% center; }
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50%       { opacity: 0.3; }
+        }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 600px) {
+            .topnav { padding: 0 16px; }
+            .page { padding: 24px 16px 60px; }
+            .upload-card-inner { flex-direction: column; }
+            .scan-btn { width: 100%; justify-content: center; }
+            .info-grid { grid-template-columns: 1fr; }
+            .action-row { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOP NAV -->
+    <nav class="topnav">
+        <a class="topnav-brand" href="#">
+            <div class="topnav-icon">🧾</div>
+            <span class="topnav-name">Invoice<span>Scan</span></span>
+        </a>
+
+    </nav>
+
+    <!-- PAGE -->
+    <div class="page">
+        <div class="page-header">
+            <h1>Document Extractor</h1>
+            <p>Upload an invoice or receipt — AI will extract and structure all key data automatically.</p>
+        </div>
+
+        <!-- SESSION TALLY CARD -->
+        <div class="tally-card">
+            <div class="tally-card-left">
+                <div class="tally-card-label">Session Total</div>
+                <div class="tally-card-amount"><span class="tally-currency">₹</span><span id="tallyDisplay">0.00</span></div>
+            </div>
+            <button class="btn-reset-main" onclick="resetTally()">↺ Reset</button>
+        </div>
+
+        <!-- UPLOAD CARD -->
+        <div class="upload-card">
+            <div class="upload-card-inner">
+                <div class="upload-zone" id="uploadZone">
+                    <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.pdf" onchange="handleFileSelect(event)">
+                    <div class="upload-icon">📂</div>
+                    <div class="upload-text">Drop file or click to browse</div>
+                    <div class="upload-subtext">PNG · JPG · PDF supported</div>
+                    <div id="fileNameDisplay"></div>
+                </div>
+                <button class="scan-btn" id="uploadBtn" onclick="uploadInvoice()">
+                    Scan Document
+                </button>
+            </div>
+            <div class="loader-bar" id="loaderBar">
+                <div class="loader-track"><div class="loader-fill"></div></div>
+                <div class="loader-text"><span class="loader-dot"></span> AI extraction in progress — this takes a few seconds</div>
+            </div>
+        </div>
+
+        <!-- RESULTS -->
+        <div id="results">
+            <div class="section-label">Document Details</div>
+
+            <div class="info-grid">
+                <div class="info-cell">
+                    <div class="info-cell-label">Vendor Name</div>
+                    <div class="info-cell-value edit-target" id="resVendor">—</div>
+                </div>
+                <div class="info-cell">
+                    <div class="info-cell-label">Invoice Number</div>
+                    <div class="info-cell-value edit-target" data-type="mono" id="resInvNumber">—</div>
+                </div>
+                <div class="info-cell">
+                    <div class="info-cell-label">Invoice Date</div>
+                    <div class="info-cell-value edit-target" id="resDate">—</div>
+                </div>
+                <div class="info-cell">
+                    <div class="info-cell-label">GSTIN</div>
+                    <div class="info-cell-value edit-target" data-type="mono" id="resGst">—</div>
+                </div>
+            </div>
+
+            <div class="section-label">Line Items</div>
+            <div class="table-card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>Qty</th>
+                            <th>Rate</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resItems"></tbody>
+                </table>
+            </div>
+
+            <div class="section-label">Summary</div>
+            <div class="totals-panel">
+                <div class="totals-row">
+                    <span class="totals-key">Subtotal</span>
+                    <span class="totals-val edit-target" id="resSubtotal">—</span>
+                </div>
+                <div class="totals-row">
+                    <span class="totals-key">CGST</span>
+                    <span class="totals-val edit-target" id="resCgst">—</span>
+                </div>
+                <div class="totals-row">
+                    <span class="totals-key">SGST</span>
+                    <span class="totals-val edit-target" id="resSgst">—</span>
+                </div>
+                <div class="totals-row total-highlight">
+                    <span class="totals-key bold">Total Amount</span>
+                    <span class="totals-val edit-target" id="resTotal">—</span>
+                </div>
+            </div>
+
+            <div class="action-row">
+                <button class="btn-edit" id="editBtn" onclick="toggleEditMode()">✏️ Edit Data</button>
+                <button class="btn-push" id="tallyBtn" onclick="pushToTally()">
+                    <span>+</span> Push to Session Tally
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast">
+        <span class="toast-icon" id="toastIcon">✓</span>
+        <span id="toastMsg">Done</span>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+        let currentExtractedTotal = 0;
+        let isEditing = false;
+
+        window.onload = fetchTally;
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                document.getElementById('fileNameDisplay').textContent = file.name;
+            }
+        }
+
+        // Drag & drop visual feedback
+        const uploadZone = document.getElementById('uploadZone');
+        uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+        uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+        uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('dragover'); });
+
+        async function fetchTally() {
+            try {
+                const res = await fetch(`${API_URL}/tally/`);
+                const data = await res.json();
+                document.getElementById('tallyDisplay').innerText = data.current_tally.toFixed(2);
+            } catch (err) {
+                console.error("FastAPI server not running", err);
+            }
+        }
+
+        async function uploadInvoice() {
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput.files.length === 0) { showToast("⚠️ Please select a file first.", false); return; }
+
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+
+            isEditing = false;
+            document.getElementById('editBtn').innerText = "✏️ Edit Data";
+            document.getElementById('editBtn').classList.remove('active-edit');
+            document.getElementById('uploadBtn').disabled = true;
+            document.getElementById('loaderBar').classList.add('active');
+            document.getElementById('results').style.display = "none";
+
+            try {
+                const response = await fetch(`${API_URL}/upload-invoice/`, { method: "POST", body: formData });
+                const result = await response.json();
+                if (result.status === "success") {
+                    populateResults(result.structured_data);
+                    showToast("✓ Invoice extracted successfully!", true);
+                } else {
+                    showToast("⚠️ Error: " + result.message, false);
+                }
+            } catch (err) {
+                showToast("⚠️ Could not connect to API server.", false);
+            } finally {
+                document.getElementById('uploadBtn').disabled = false;
+                document.getElementById('loaderBar').classList.remove('active');
+            }
+        }
+
+        function formatCurrency(val) {
+            if (!val || val === "Not Found") return val;
+            return "₹" + val;
+        }
+
+        function populateResults(data) {
+            document.querySelectorAll('.edit-target').forEach(el => {
+                el.contentEditable = "false";
+                el.classList.remove('editable');
+            });
+
+            document.getElementById('resVendor').innerText   = data.vendor_name;
+            document.getElementById('resInvNumber').innerText = data.invoice_number;
+            document.getElementById('resDate').innerText     = data.invoice_date;
+            document.getElementById('resGst').innerText      = data.gstin;
+
+            document.getElementById('resSubtotal').innerText = formatCurrency(data.subtotal);
+            document.getElementById('resCgst').innerText     = formatCurrency(data.cgst);
+            document.getElementById('resSgst').innerText     = formatCurrency(data.sgst);
+            document.getElementById('resTotal').innerText    = formatCurrency(data.total_amount);
+
+            updateTallyButton(data.total_amount);
+
+            const tbody = document.getElementById('resItems');
+            tbody.innerHTML = "";
+            if (data.items && data.items.length > 0) {
+                data.items.forEach(item => {
+                    const rate = item.rate ? formatCurrency(item.rate) : '—';
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="table-edit-target">${item.description}</td>
+                        <td class="table-edit-target">${item.quantity}</td>
+                        <td class="table-edit-target">${rate}</td>
+                        <td class="table-edit-target">${formatCurrency(item.amount)}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;color:var(--gray-400);padding:20px;font-size:13px;'>No line items extracted.</td></tr>";
+            }
+
+            document.getElementById('results').style.display = "block";
+        }
+
+        function toggleEditMode() {
+            const editTargets  = document.querySelectorAll('.edit-target');
+            const tableTargets = document.querySelectorAll('.table-edit-target');
+            const editBtn  = document.getElementById('editBtn');
+            const tallyBtn = document.getElementById('tallyBtn');
+
+            isEditing = !isEditing;
+
+            if (isEditing) {
+                editTargets.forEach(el => { el.contentEditable = "true"; });
+                tableTargets.forEach(el => { el.contentEditable = "true"; });
+                editBtn.innerHTML = "💾 Save Edits";
+                editBtn.classList.add('active-edit');
+                tallyBtn.disabled = true;
+                tallyBtn.innerText = "Finish editing first…";
+            } else {
+                editTargets.forEach(el => { el.contentEditable = "false"; });
+                tableTargets.forEach(el => { el.contentEditable = "false"; });
+                editBtn.innerHTML = "✏️ Edit Data";
+                editBtn.classList.remove('active-edit');
+                const newTotalText = document.getElementById('resTotal').innerText;
+                updateTallyButton(newTotalText);
+                showToast("💾 Edits saved.", true);
+            }
+        }
+
+        function updateTallyButton(totalString) {
+            let parsed = parseFloat(String(totalString).replace(/[₹,]/g, '').trim());
+            const tallyBtn = document.getElementById('tallyBtn');
+            tallyBtn.classList.remove('pushed');
+            if (!isNaN(parsed) && parsed > 0) {
+                currentExtractedTotal = parsed;
+                tallyBtn.disabled = false;
+                tallyBtn.innerHTML = `<span>+</span> Push ₹${currentExtractedTotal.toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2})} to Tally`;
+            } else {
+                currentExtractedTotal = 0;
+                tallyBtn.disabled = true;
+                tallyBtn.innerHTML = "No valid total found";
+            }
+        }
+
+        async function pushToTally() {
+            if (currentExtractedTotal <= 0) return;
+            try {
+                const response = await fetch(`${API_URL}/tally/add/`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ amount: currentExtractedTotal })
+                });
+                const data = await response.json();
+                document.getElementById('tallyDisplay').innerText = data.current_tally.toFixed(2);
+
+                const tallyBtn = document.getElementById('tallyBtn');
+                tallyBtn.disabled = true;
+                tallyBtn.classList.add('pushed');
+                tallyBtn.innerHTML = "✓ Added to Session Tally";
+                showToast(`✓ ₹${currentExtractedTotal.toLocaleString('en-IN')} added to session tally.`, true);
+            } catch (err) {
+                showToast("⚠️ Failed to update tally.", false);
+            }
+        }
+
+        async function resetTally() {
+            if (!confirm("Reset the running session total to zero?")) return;
+            try {
+                const response = await fetch(`${API_URL}/tally/reset/`, { method: "POST" });
+                const data = await response.json();
+                document.getElementById('tallyDisplay').innerText = data.current_tally.toFixed(2);
+                showToast("↺ Session tally reset to zero.", false);
+            } catch (err) {
+                showToast("⚠️ Failed to reset tally.", false);
+            }
+        }
+
+        function showToast(msg, isSuccess) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            toast.className = 'toast' + (isSuccess ? ' success' : '');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3200);
+        }
+    </script>
+</body>
+</html>
